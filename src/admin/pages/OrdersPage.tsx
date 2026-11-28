@@ -207,7 +207,9 @@ export default function OrdersPage() {
                   aria-label={`בחירת הזמנה ${order.number}`}
                 />
                 <Link to={`/admin/orders/${order.id}`} className="sa-order-row">
-                  <span className="sa-order-number">{order.number}</span>
+                  <span className="sa-order-number">{order.number}
+                    <small className="sa-order-date">{new Date(order.captured_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</small>
+                  </span>
                   <span className="sa-order-customer">
                     <strong>{order.customer_name}</strong>
                     <span dir="ltr">{order.customer_phone}</span>

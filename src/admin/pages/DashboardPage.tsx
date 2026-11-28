@@ -143,6 +143,7 @@ export default function DashboardPage() {
               <li key={order.id}>
                 <Link to={`/admin/orders/${order.id}`} className="sa-order-link">
                   <strong>{order.number}</strong>
+                  <small className="sa-order-date">{new Date(order.captured_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</small>
                   <span>{order.customer_name}</span>
                   <span className={`sa-chip sa-chip-${order.status}`}>{orderStatusLabel[order.status]}</span>
                   {order.needs_attention && <span className="sa-chip sa-chip-attention">!</span>}

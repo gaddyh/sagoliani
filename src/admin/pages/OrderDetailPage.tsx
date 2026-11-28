@@ -113,6 +113,7 @@ export default function OrderDetailPage() {
 
       <div className="sa-card">
         <h2 className="sa-card-title">{order.customer_name} <a className="sa-phone" dir="ltr" href={`tel:${order.customer_phone ?? ''}`}>{order.customer_phone}</a></h2>
+        <p className="sa-hint">התקבל: {new Date(order.captured_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</p>
         <p className="sa-hint">
           {deliveryTypeLabel[order.delivery_type]}
           {order.delivery_type === 'delivery' && order.city ? ` — ${order.city}, ${order.street}` : ''}
