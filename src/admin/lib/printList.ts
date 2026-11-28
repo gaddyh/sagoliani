@@ -62,7 +62,8 @@ function buildPrintList(header: string, items: OrderItemRow[], mappings: Mapping
   // Vessel summary: total units needed per product and size.
   const vesselCounts = new Map<string, number>()
   for (const item of items) {
-    const key = `${item.product_name_snapshot}${item.size_label ? ` · ${item.size_label}` : ''}`
+    const materialName = item.material === 'smooth' ? 'חלק' : item.material === 'speckled' ? 'מנוקד' : ''
+    const key = `${item.product_name_snapshot}${item.size_label ? ` · ${item.size_label}` : ''}${materialName ? ` · ${materialName}` : ''}`
     vesselCounts.set(key, (vesselCounts.get(key) ?? 0) + item.quantity)
   }
   const vesselSummary = [...vesselCounts.entries()]
