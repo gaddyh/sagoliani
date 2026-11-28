@@ -59,6 +59,16 @@ function buildPrintList(header: string, items: OrderItemRow[], mappings: Mapping
       ? `${line.artwork}: צריכה מהציור הזה ${line.quantity} יחי'. גובה ${line.height} ורוחב ${line.width} ס"מ.`
       : `${line.artwork}: צריכה מהציור הזה ${line.quantity} יחי'. (חסרות מידות הדפסה לכלי זה.)`)
 
+  // Vessel summary: total units needed per product and size.
+  const vesselCounts = new Map<string, number>()
+  for (const item of items) {
+    const key = `${item.product_name_snapshot}${item.size_label ? ` · ${item.size_label}` : ''}`
+    vesselCounts.set(key, (vesselCounts.get(key) ?? 0) + item.quantity)
+  }
+  const vesselSummary = [...vesselCounts.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0], 'he'))
+    .map(([name, count]) => `${name}: ${count}`)
+
   // Collect source links for each artwork that appears in the list.
   const artworkIds = new Set<string>()
   for (const item of items) {
@@ -81,6 +91,7 @@ function buildPrintList(header: string, items: OrderItemRow[], mappings: Mapping
   return [
     header,
     ...body,
+    ...(vesselSummary.length ? ['', 'סה"כ כלים:', ...vesselSummary] : []),
     ...(unchosen.length ? ['', `⚠ פריטים ללא ציור שנבחר: ${unchosen.join(', ')}`] : []),
     ...(links.length ? ['', 'קישורים להורדת הציורים:', '', ...links.map((l) => l + '\n')] : []),
     ...(missingLinks.length ? ['', `⚠ ציורים ללא לינק להורדה (ניתן להוסיף בספריית היצירות): ${missingLinks.join(', ')}`] : []),
