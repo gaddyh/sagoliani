@@ -705,3 +705,4 @@ button:disabled { opacity: .55; cursor: wait; }
 .sa-batch-results .sa-unit-row { background: white; }
 
 .sa-order-date { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.sa-artwork-default { font-size: 10px; color: var(--muted); font-weight: 400; }

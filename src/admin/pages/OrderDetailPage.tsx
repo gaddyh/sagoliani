@@ -238,13 +238,17 @@ export default function OrderDetailPage() {
           {items.map((item) => {
             const itemAllocations = allocationsFor(item.id)
             const artwork = catalog.artworks.find((entry) => entry.id === item.artwork_id)
+            const variantDefaultArtworkId = item.variant_id
+              ? catalog.variants.find((variant) => variant.id === item.variant_id)?.artwork_id ?? null
+              : null
+            const isDefaultArtwork = item.artwork_id === variantDefaultArtworkId
             return (
               <li key={item.id} className="sa-detail-item">
                 <div className="sa-detail-item-head">
                   <strong>{item.product_name_snapshot}</strong>
                   <span>{item.size_label} · {materialLabel[item.material]}</span>
                   {item.artwork_id
-                    ? <span className="sa-chip sa-chip-artwork">{artwork?.name ?? item.artwork_name_snapshot}</span>
+                    ? <span className="sa-chip sa-chip-artwork">{artwork?.name ?? item.artwork_name_snapshot}{isDefaultArtwork && <small className="sa-artwork-default"> ברירת מחדל</small>}</span>
                     : <select
                         className="sa-inline-select"
                         aria-label="בחירת ציור"
