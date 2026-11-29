@@ -104,6 +104,14 @@ export default function OrdersPage() {
     downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`, rows)
   }
 
+  const hasCustomArtwork = (orderItems: OrderItemRow[]): boolean => {
+    return orderItems.some((item) => {
+      if (!item.artwork_id || !item.variant_id) return false
+      const variantDefault = catalog?.variants.find((v) => v.id === item.variant_id)?.artwork_id ?? null
+      return item.artwork_id !== variantDefault
+    })
+  }
+
   function toggle(orderId: string) {
     setSelected((current) => {
       const next = new Set(current)
@@ -218,6 +226,7 @@ export default function OrdersPage() {
                   <span className="sa-order-meta">
                     <span className={`sa-chip sa-chip-${order.status}`}>{orderStatusLabel[order.status]}</span>
                     {order.needs_attention && <span className="sa-chip sa-chip-attention">דורש תשומת לב</span>}
+                    {hasCustomArtwork(orderItems) && <span className="sa-chip sa-chip-artwork">🎨 התאמה אישית</span>}
                     <span className="sa-order-total">{orderTotal(order, orderItems)} ₪</span>
                   </span>
                 </Link>
