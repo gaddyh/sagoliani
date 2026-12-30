@@ -9,3 +9,7 @@ validation/
 __pycache__/
 .env
 .env.*
+# Private stock manifests, photos and Drive downloads — never commit.
+sagoliani_stock_*.json
+stock-photos-*/
+drive-download-*.zip

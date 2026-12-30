@@ -9,18 +9,13 @@
 //    back to the legacy WhatsApp-only flow with no error UI.
 
 export interface OrderRequestItem {
-  variant_id: string
-  size_label: string
-  quantity: number
-  artwork_id?: string
+  unit_id: string
 }
 
 export interface OrderRequestPayload {
   name: string
   phone: string
-  delivery_type: string
-  city?: string
-  street?: string
+  delivery_type: 'binyamina' | 'sde-nehemia'
   notes?: string
   items: OrderRequestItem[]
 }
