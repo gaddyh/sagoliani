@@ -5,10 +5,10 @@ Approved: river medium 120, large 185; Shay 14/18 cm 78/88, exceptional 20 cm 98
 The inventory manifest and the associated photos are kept outside the repository pending approval. Place the manifest at `sagoliani_stock_2026-12-30.json` and its photo files at the paths it specifies before running reconciliation. Photo associations require physical verification. No stock is automatically marked available.
 
 1. Review the existing studio inventory/allocations, match every physical piece and measure it. Never import an existing unit again.
-2. Apply migration 0009 to the intended database, seed/update catalog as needed. Do not rerun the historical November import.
+2. Apply migration 0010 to the intended database, seed/update catalog as needed. Do not rerun the historical November import.
 3. Run `node scripts/reconcile_stock.mjs` to see the manifest, then prepare a reconciliation JSON (one row per reviewed physical piece). Example: `{"ref":"stock-2026-12-30:shay-20","unit_id":"<existing UUID or new>","approved":true,"confirmed_exact_photo":true,"confirmed_qc":true,"photo_index":0}`. Only use new after verifying no existing record. Uncertain size/material must be explicitly supplied. Dry-run with the mapping path; apply only after review with explicitly configured Supabase endpoint/service key.
 4. Artists can publish an existing ready/pass unit by attaching its exact photo in /admin/inventory; the public view excludes all unavailable units. To unpublish, use the corresponding action. Do not use artwork previews as product photographs.
-5. Deploy frontend after migration and verified stock. A missing Supabase service fails closed (no order bypass). Verify order capture, simultaneous reservation, retries, confirmation, cancellation and completion on staging before release.
+5. Migration 0010 leaves the old checkout live, preserves old prices, and keeps the new public stock view empty. Only after reconciling the open requests and approving physical stock, run a controlled cutover migration updating catalog prices and enabling stock_internal.stock_storefront_config, coupled with frontend deployment. Do not enable prematurely. A missing Supabase service fails closed (no order bypass). Verify order capture, simultaneous reservation, retries, confirmation, cancellation and completion on staging before release.
 
 ## Future
 Future products and manufacturing decisions are out of scope for this rollout.

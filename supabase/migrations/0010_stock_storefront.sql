@@ -3,15 +3,17 @@
 alter table public.ceramic_units add column stock_photo_path text;
 alter table public.orders add column stock_only boolean not null default false;
 
-update public.ceramic_products set name = 'צלחת הגשה ״אבני נחל״' where id = 'river-stones';
-update public.ceramic_products set description = 'מגש הגשה בעבודת יד · כ־33×14 ס״מ' where id = 'ella-platter';
-update public.product_sizes set price_ils = 185 where product_id = 'river-stones' and label = 'גדול';
-update public.product_sizes set price_ils = 120 where product_id = 'river-stones' and label = 'בינוני';
-update public.product_sizes set price_ils = 75 where product_id = 'river-stones' and label = 'קטן';
-update public.product_sizes set price_ils = 175 where product_id = 'mika-plate';
-update public.product_sizes set price_ils = 165 where product_id = 'ella-platter';
-update public.product_sizes set price_ils = 140 where product_id = 'gaddy-plate';
-update public.product_sizes set price_ils = 98 where product_id = 'shay-bowl' and label = 'קוטר 20';
+-- Prepare new size options without changing the prices of a live legacy
+-- storefront. Prices in the stock view are authoritative for the new model.
+-- The actual catalogue price updates are done only at the approved cutover.
+create schema stock_internal;
+revoke all on schema stock_internal from public,anon,authenticated;
+create table stock_internal.stock_storefront_config (
+  singleton boolean primary key default true check(singleton),
+  enabled boolean not null default false
+);
+alter table stock_internal.stock_storefront_config enable row level security;
+insert into stock_internal.stock_storefront_config(singleton) values(true);
 insert into public.product_sizes(product_id,label,price_ils,print_width_cm,print_height_cm)
 select p.id, s.label, s.price, 5, 12 from public.ceramic_products p
 cross join (values ('קוטר 14',78),('קוטר 18',88)) s(label,price)
@@ -28,11 +30,15 @@ with check (bucket_id='stock-photos' and public.is_artist());
 -- Only fields suitable for the public shop. No production/customer metadata.
 -- A photo attached by an artist is explicit listing approval; QC and allocation
 -- are checked dynamically, so a cancelled order returns only a still-valid unit.
-create view public.storefront_stock as
+create view stock_internal.stock_eligible as
 select u.id,u.product_id,
-  case when u.product_id='river-stones' then p.name || ' – ' || case u.size_label when 'גדול' then 'גדולה' else 'בינונית' end else p.name end as product_name,
-  p.description,u.size_label,u.material,a.name as artwork_name,
-  s.price_ils,u.stock_photo_path as photo_path
+  case when u.product_id='river-stones' then 'צלחת הגשה ״אבני נחל״ – ' || case u.size_label when 'גדול' then 'גדולה' else 'בינונית' end else p.name end as product_name,
+  case when u.product_id='ella-platter' then 'מגש הגשה בעבודת יד · כ־33×14 ס״מ' else p.description end as description,
+  u.size_label,u.material,a.name as artwork_name,
+  case when u.product_id='river-stones' then case u.size_label when 'גדול' then 185 else 120 end
+    when u.product_id='mika-plate' then 175 when u.product_id='ella-platter' then 165
+    when u.product_id='gaddy-plate' then 140 when u.product_id='shay-bowl' and u.size_label='קוטר 20' then 98
+    else s.price_ils end as price_ils,u.stock_photo_path as photo_path
 from public.ceramic_units u
 join public.ceramic_products p on p.id=u.product_id
 join public.product_sizes s on s.product_id=u.product_id and s.label=u.size_label
@@ -44,6 +50,12 @@ and ((u.product_id='river-stones' and u.size_label in ('בינוני','גדול'
   or (u.product_id='omer-bowl' and u.size_label in ('קוטר 16','קוטר 20'))
   or u.product_id in ('ella-platter','mika-plate','gaddy-plate'))
 and not exists(select 1 from public.order_item_allocations al where al.ceramic_unit_id=u.id and al.released_at is null);
+revoke all on stock_internal.stock_eligible from public,anon,authenticated;
+-- The public view exposes only explicitly approved saleable stock and only
+-- after the studio chooses to switch to stock mode. No customer data.
+create view public.storefront_stock as
+select e.* from stock_internal.stock_eligible e
+where exists(select 1 from stock_internal.stock_storefront_config c where c.enabled);
 revoke all on public.storefront_stock from public, anon, authenticated;
 grant select on public.storefront_stock to anon, authenticated;
 
@@ -69,14 +81,18 @@ begin
     select 1 from storage.objects where bucket_id='stock-photos' and name=p_photo_path
   ) then raise exception 'נדרשת תמונה של הפריט.'; end if;
   update public.ceramic_units set size_label=coalesce(p_size_label,size_label),stock_photo_path=p_photo_path where id=p_unit_id;
-  if not exists(select 1 from public.storefront_stock where id=p_unit_id) then
+  if not exists(select 1 from stock_internal.stock_eligible where id=p_unit_id) then
     raise exception 'המוצר או המידה אינם זמינים לפרסום.';
   end if;
 end $$;
 revoke all on function public.set_stock_listing(uuid,text,text) from public,anon;
 grant execute on function public.set_stock_listing(uuid,text,text) to authenticated;
 
--- Keep the existing public RPC name. Never accept legacy custom/quantity orders.
+-- Keep the existing public RPC name and its production path functional
+-- until the stock rollout is explicitly enabled. The old implementation is
+-- inaccessible directly to anonymous/authenticated clients.
+alter function public.submit_order_request(jsonb,uuid) rename to submit_legacy_order_request;
+revoke all on function public.submit_legacy_order_request(jsonb,uuid) from public,anon,authenticated;
 create or replace function public.submit_order_request(p_payload jsonb,p_key uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare
@@ -94,6 +110,12 @@ declare
   v_item uuid;
   v_stock record;
 begin
+  if not exists(select 1 from stock_internal.stock_storefront_config where enabled) then
+    if jsonb_typeof(p_payload->'items')='array' and (p_payload->'items'->0 ? 'unit_id') then
+      raise exception 'חנות המלאי טרם נפתחה.';
+    end if;
+    return public.submit_legacy_order_request(p_payload,p_key);
+  end if;
   if p_key is null then raise exception 'נדרש מזהה בקשה.'; end if;
   if v_name='' then raise exception 'יש למלא שם.'; end if;
   v_phone := public.normalize_phone(p_payload->>'phone');
