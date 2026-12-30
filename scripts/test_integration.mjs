@@ -181,7 +181,8 @@ async function denialTests() {
   const insert = await api('/rest/v1/orders', { method: 'POST', body: { number: 'X-1', source: 'manual', status: 'request', customer_name: 'x' } })
   ok('anonymous cannot insert orders directly', insert.status >= 400)
   const confirmAsAnon = await rpc('confirm_order', { p_order_id: crypto.randomUUID() }, ANON)
-  ok('anonymous cannot execute artist RPCs', confirmAsAnon.status === 200 ? false : /אין הרשאה/.test(confirmAsAnon.json?.message ?? '') || confirmAsAnon.status === 403 || confirmAsAnon.status === 404)
+  ok('anonymous cannot execute artist RPCs', confirmAsAnon.status >= 400
+    && ([401, 403, 404].includes(confirmAsAnon.status) || /אין הרשאה|permission denied/.test(confirmAsAnon.json?.message ?? '')))
 
   const patch = await api('/rest/v1/orders?number=eq.R-1042', { method: 'PATCH', body: { status: 'completed' } })
   ok('artists cannot update orders directly (RPC only)', patch.status >= 400)

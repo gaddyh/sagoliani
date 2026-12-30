@@ -13,5 +13,7 @@ The inventory manifest and the associated photos are kept outside the repository
 ## Verification
 Run the isolated migration smoke test with `npm install --no-save @electric-sql/pglite@0.3.15` followed by `node scripts/test_stock_migration.mjs`. It builds a fresh schema, creates legacy orders before applying 0010, validates checkout compatibility with activation disabled, verifies isolation from legacy allocation and tests new stock capture, idempotency, duplicate prevention, confirmation, cancellation and delivery. Production execution requires separate approval; do not enable the flag until photos are uploaded and cutover reviewed.
 
+Against the local stack (`supabase start`, `npm run reset:dev`, `npm run dev`): `npm run test:integration` (46 RPC checks; legacy checkout stays live with the flag off), `npm run test:visual` (stock storefront regression with mocked stock data), and `npm run test:studio-admin` (full e2e — stock capture from the real storefront, admin confirmation with the exact photograph, no-replace/no-reallocate, legacy production legs, and cancel-releases-back-to-shop; requires `psql` on PATH to toggle the stock flag in `stock_internal`).
+
 ## Future
 Future products and manufacturing decisions are out of scope for this rollout.
