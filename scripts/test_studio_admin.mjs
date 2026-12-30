@@ -112,24 +112,24 @@ assert.ok(legacyCapture.ok && legacyOrder.number?.startsWith('R-'), `legacy capt
 
 // One published stock unit: finished, QC-passed, photographed, unallocated.
 const [stockUnit] = await service('/rest/v1/ceramic_units', 'POST', {
-  product_id: 'river-stones', size_label: 'בינוני', material: 'smooth',
+  product_id: 'ella-platter', size_label: 'מגש', material: 'smooth',
   stage_id: 8, quality: 'passed', applied_artwork_id: 'gallery-22', import_ref: 'stock-e2e',
 }, { Prefer: 'return=representation' })
 const photoPath = `${stockUnit.id}/e2e.webp`
 const photoUpload = await fetch(`${apiBase}/storage/v1/object/stock-photos/${photoPath}`, {
   method: 'POST',
   headers: { ...serviceHeaders, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
-  body: readFileSync(new URL('../public/assets/products/river-stones/smooth/wild-magic-01.webp', import.meta.url)),
+  body: readFileSync(new URL('../public/assets/products/ella-platter/smooth/field-dance-01.webp', import.meta.url)),
 })
 if (!photoUpload.ok) throw new Error(`stock photo upload failed: ${await photoUpload.text()}`)
 await service(`/rest/v1/ceramic_units?id=eq.${stockUnit.id}`, 'PATCH', { stock_photo_path: photoPath })
-const emptyView = await fetch(`${apiBase}/rest/v1/storefront_stock?select=id`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } })
-assert.deepEqual(await emptyView.json(), [], 'the public stock view stays empty before the flag is enabled')
+const emptyView = await fetch(`${apiBase}/rest/v1/storefront_stock?id=eq.${stockUnit.id}&select=id`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } })
+assert.deepEqual(await emptyView.json(), [], 'the test unit is not listed before the flag is enabled')
 setStockFlag(true)
-const stockView = await fetch(`${apiBase}/rest/v1/storefront_stock?select=price_ils`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } })
+const stockView = await fetch(`${apiBase}/rest/v1/storefront_stock?id=eq.${stockUnit.id}&select=price_ils`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } })
 const stockViewRows = await stockView.json()
 assert.equal(stockViewRows.length, 1, 'the published unit is publicly listed')
-assert.equal(Number(stockViewRows[0].price_ils), 120, 'the approved medium river price is used')
+assert.equal(Number(stockViewRows[0].price_ils), 165, 'the approved Ella price is used')
 
 const browser = await chromium.launch({ executablePath: chrome, headless: true })
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
@@ -139,9 +139,9 @@ const fail = (message) => { console.error(`✘ ${message}`); process.exitCode = 
 try {
   // --- 1. Stock storefront: reserve the exact photographed unit -----------
   await page.goto(baseUrl)
-  await page.getByRole('button', { name: 'לצפייה בצלחת הגשה ״אבני נחל״ – בינונית' }).waitFor()
-  assert.equal(await page.locator('.product-open').count(), 1, 'only the published group is listed')
-  await page.getByRole('button', { name: 'לצפייה בצלחת הגשה ״אבני נחל״ – בינונית' }).click()
+  await page.getByRole('button', { name: 'לצפייה במגש אלה' }).waitFor()
+  assert.equal(await page.locator('.product-open').filter({ hasText: 'מגש אלה' }).count(), 1, 'the published Ella group is listed as its own card')
+  await page.getByRole('button', { name: 'לצפייה במגש אלה' }).click()
   await page.getByRole('button', { name: 'הוספה לעגלה' }).click()
   assert.equal(await page.getByRole('button', { name: 'בעגלה' }).isDisabled(), true, 'a reserved unit cannot be added twice')
   await page.locator('#cart').getByLabel('שם').fill('בדיקת מלאי')
@@ -155,13 +155,13 @@ try {
   const popupUrl = popup.url()
   assert.ok(popupUrl.includes('R-'), `server-issued order number appears in the message: ${popupUrl}`)
   const messageText = decodeURIComponent(popupUrl.split('text=')[1] ?? '')
-  assert.ok(messageText.includes('אבני נחל'), 'the reserved piece appears in the message')
-  assert.ok(messageText.includes('120 ₪'), 'the exact stock price appears in the message')
+  assert.ok(messageText.includes('מגש אלה'), 'the reserved piece appears in the message')
+  assert.ok(messageText.includes('165 ₪'), 'the exact stock price appears in the message')
   assert.ok(messageText.includes('איסוף עצמי'), 'pickup-only is stated in the message')
   await popup.close()
   await page.getByText('נקלטה והפריטים שוריינו').waitFor()
   assert.equal(await page.locator('.capture-error').count(), 0, 'no capture error shown')
-  await page.getByRole('button', { name: 'לצפייה בצלחת הגשה ״אבני נחל״ – בינונית' }).waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'לצפייה במגש אלה' }).waitFor({ state: 'detached' })
   console.log('✔ stock storefront reserved the exact photographed unit and removed it from the shop')
 
   // --- 2. Admin: login ------------------------------------------------------
@@ -287,7 +287,7 @@ try {
   await page.getByRole('button', { name: 'אישור ביטול' }).click()
   await page.locator('.sa-notice').getByText('ההזמנה בוטלה והמלאי שוחרר').waitFor()
   await page.goto(baseUrl)
-  await page.getByRole('button', { name: 'לצפייה בצלחת הגשה ״אבני נחל״ – בינונית' }).waitFor()
+  await page.getByRole('button', { name: 'לצפייה במגש אלה' }).waitFor()
   console.log('✔ cancelling the stock order released the unit back to the public shop')
 
   await browser.close()

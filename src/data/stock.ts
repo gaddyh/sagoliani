@@ -10,6 +10,15 @@ export interface StockUnit {
   price_ils: number
   photo_path: string
 }
+export interface StockGroup {
+  id: string
+  name: string
+  description: string | null
+  items: StockUnit[]
+  sizes: string[]
+  minPrice: number
+  maxPrice: number
+}
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export function stockPhoto(path: string) {
@@ -23,11 +32,25 @@ export async function fetchStock(): Promise<StockUnit[]> {
   if (!res.ok) throw new Error('לא הצלחנו לעדכן את המלאי. נסו שוב.')
   return (await res.json()).map((unit: StockUnit) => ({ ...unit, price_ils: Number(unit.price_ils) }))
 }
-export function groupStock(units: StockUnit[]) {
+// One card per bowl model, with the size chosen inside the product page; the
+// two river-stones plate sizes are distinct products, exactly as listed.
+export function groupStock(units: StockUnit[]): StockGroup[] {
   const groups = new Map<string, StockUnit[]>()
   for (const unit of units) {
-    const key = unit.product_id + ':' + unit.size_label
-    groups.set(key, [...(groups.get(key) ?? []), unit])
+    const id = unit.product_id === 'river-stones' ? `${unit.product_id}:${unit.size_label}` : unit.product_id
+    groups.set(id, [...(groups.get(id) ?? []), unit])
   }
-  return [...groups.entries()].map(([id, items]) => ({ id, items, name: items[0].product_id === 'river-stones' ? items[0].product_name : items[0].product_name + (['shay-bowl', 'omer-bowl'].includes(items[0].product_id) ? ' · ' + items[0].size_label : '') }))
+  return [...groups.entries()].map(([id, items]) => {
+    const first = items[0]
+    const prices = items.map((item) => item.price_ils)
+    return {
+      id,
+      items,
+      name: first.product_name,
+      description: first.description,
+      sizes: [...new Set(items.map((item) => item.size_label))],
+      minPrice: Math.min(...prices),
+      maxPrice: Math.max(...prices),
+    }
+  })
 }
