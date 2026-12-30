@@ -10,5 +10,8 @@ The inventory manifest and the associated photos are kept outside the repository
 4. Artists can publish an existing ready/pass unit by attaching its exact photo in /admin/inventory; the public view excludes all unavailable units. To unpublish, use the corresponding action. Do not use artwork previews as product photographs.
 5. Migration 0010 leaves the old checkout live, preserves old prices, and keeps the new public stock view empty. Only after reconciling the open requests and approving physical stock, run a controlled cutover migration updating catalog prices and enabling stock_internal.stock_storefront_config, coupled with frontend deployment. Do not enable prematurely. A missing Supabase service fails closed (no order bypass). Verify order capture, simultaneous reservation, retries, confirmation, cancellation and completion on staging before release.
 
+## Verification
+Run the isolated migration smoke test with `npm install --no-save @electric-sql/pglite@0.3.15` followed by `node scripts/test_stock_migration.mjs`. It builds a fresh schema, creates legacy orders before applying 0010, validates checkout compatibility with activation disabled, verifies isolation from legacy allocation and tests new stock capture, idempotency, duplicate prevention, confirmation, cancellation and delivery. Production execution requires separate approval; do not enable the flag until photos are uploaded and cutover reviewed.
+
 ## Future
 Future products and manufacturing decisions are out of scope for this rollout.

@@ -445,7 +445,7 @@ export default function Studio() {
           <p className="request-summary"><strong>{vessel.name}</strong> + <strong>{artwork.name}</strong> · {placementText}</p>
           <label>שם <input name="customer-name" autoComplete="name" required maxLength={60} value={customerName} onChange={(event) => { setCustomerName(event.target.value); setRequestError('') }} /></label>
           <label><span>הערות <span className="request-optional">(רשות)</span></span>
-            <textarea name="customer-note" rows={3} maxLength={500} placeholder="למשל: כמות או סט, חומר חלק או מנוקד, איסוף או משלוח" value={customerNote} onChange={(event) => setCustomerNote(event.target.value)} />
+            <textarea name="customer-note" rows={3} maxLength={500} placeholder="למשל: כמות או סט, חומר חלק או מנוקד, איסוף עצמי" value={customerNote} onChange={(event) => setCustomerNote(event.target.value)} />
           </label>
           {requestError && <p className="request-error" role="alert">{requestError}</p>}
           <a className="request-send" href={requestHref} target="_blank" rel="noopener noreferrer" onClick={sendRequest}>שליחה בוואטסאפ לאפרת</a>

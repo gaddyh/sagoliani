@@ -2,6 +2,16 @@
 -- Existing production orders and historical sizes remain intact.
 alter table public.ceramic_units add column stock_photo_path text;
 alter table public.orders add column stock_only boolean not null default false;
+-- Protect initial sale stock from the legacy/manual production allocator.
+-- The only new stock rows are explicitly tagged; old requests must not consume them.
+do $$
+declare v_def text; v_new text;
+begin
+  select pg_get_functiondef('public.allocate_for_item(uuid,text,int,uuid)'::regprocedure) into v_def;
+  v_new := replace(v_def, 'and u.lifecycle = ''active''', 'and u.lifecycle = ''active'' and u.stock_photo_path is null and coalesce(u.import_ref, '''') not like ''stock-%''');
+  if v_new = v_def then raise exception 'Unexpected legacy allocator definition'; end if;
+  execute v_new;
+end $$;
 
 -- Prepare new size options without changing the prices of a live legacy
 -- storefront. Prices in the stock view are authoritative for the new model.
