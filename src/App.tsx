@@ -5,8 +5,8 @@ import { galleryArtworks, galleryArtwork } from './data/gallery'
 
 type CartItem = { variantId: string; sizeLabel: string; artworkName: string; image: string; quantity: number; customArtworkId?: string }
 const EFRAT = artists.find((artist) => artist.name.startsWith('אפרת'))!
-type Delivery = 'binyamina' | 'sde-nehemia' | 'delivery'
-const deliveryLabel: Record<Delivery, string> = { binyamina: 'איסוף עצמי מבנימינה', 'sde-nehemia': 'איסוף עצמי משדה נחמיה', delivery: 'משלוח בתיאום לפי איזור מגורים' }
+type Delivery = 'binyamina' | 'sde-nehemia'
+const deliveryLabel: Record<Delivery, string> = { binyamina: 'איסוף עצמי מבנימינה', 'sde-nehemia': 'איסוף עצמי משדה נחמיה' }
 const materialName: Record<Material, string> = { smooth: 'חלק', speckled: 'מנוקד' }
 // Casual copy protection for artwork images: no context menu, no native drag.
 const artworkImageProps = { draggable: false, onContextMenu: (event: MouseEvent<HTMLImageElement>) => event.preventDefault() }
@@ -73,8 +73,6 @@ function App() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [delivery, setDelivery] = useState<Delivery>('binyamina')
-  const [city, setCity] = useState('')
-  const [street, setStreet] = useState('')
   const [orderNumber, setOrderNumber] = useState(generateOrderNumber)
   const [notes, setNotes] = useState('')
   const [sending, setSending] = useState(false)
@@ -201,11 +199,10 @@ function App() {
       `מספר הזמנה: ${requestNumber}`,
       `שם: ${name.trim()}`,
       `טלפון: ${phone.trim()}`,
-      ...(delivery === 'delivery' ? [`כתובת למשלוח: עיר ${city.trim()}, רחוב ${street.trim()}`] : []),
       ...cartDetails.map(({ variant, product: entry, size, artworkName, quantity: count, customArtwork }) => customArtwork
         ? `${entry.name}${entry.sizes.length > 1 ? ` | מידה: ${size.label}` : ''} | ${materialName[variant.material]} | הזמנה אישית: מבקש/ת את הכלי עם הציור ״${customArtwork.name}״ במקום הציור שבתמונה${printLabel(size)} | ${count} × ${size.price} ₪ = ${count * size.price} ₪ (קוד כלי: ${variant.id} | קוד ציור: ${customArtwork.id})`
         : `${entry.name}${entry.sizes.length > 1 ? ` | מידה: ${size.label}` : ''} | ${materialName[variant.material]} | ציור: ${artworkName}${printLabel(size)} | ${count} × ${size.price} ₪ = ${count * size.price} ₪ (קוד: ${variant.id})`),
-      `סכום מוצרים: ${total} ₪ (לא כולל משלוח)`,
+      `סכום מוצרים: ${total} ₪`,
       `אספקה: ${deliveryLabel[delivery]}`,
       ...(notes.trim() ? [`הערות: ${notes.trim()}`] : []),
       'אבקש אישור זמינות, מחיר סופי וקישור PayBox לתשלום לאחר האישור.',
@@ -248,7 +245,6 @@ function App() {
         name: name.trim(),
         phone: phone.trim(),
         delivery_type: delivery,
-        ...(delivery === 'delivery' ? { city: city.trim(), street: street.trim() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         items: cartDetails.map(({ variant, size, quantity: count, customArtwork }) => ({
           variant_id: variant.id,
@@ -444,12 +440,11 @@ function App() {
               </li>
             })}</ul>
             <p className="cart-total">סכום מוצרים: <strong>{total} ₪</strong></p>
-            <p className="cart-caution">המחיר אינו כולל משלוח. ההזמנה וזמינות המוצר יאושרו סופית רק לאחר אישור פרטי ההזמנה.</p>
+            <p className="cart-caution">איסוף עצמי בלבד. אין משלוחים. ההזמנה וזמינות המוצר יאושרו סופית רק לאחר אישור פרטי ההזמנה.</p>
             <form ref={orderForm} className="cart-form" onSubmit={(event) => event.preventDefault()}>
               <h3>שליחת בקשה</h3>
               <div className="cart-fields"><label>שם <input autoComplete="name" required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} /></label><label>טלפון <input type="tel" autoComplete="tel" required maxLength={25} value={phone} onChange={(event) => setPhone(event.target.value)} /></label></div>
-              {delivery === 'delivery' && <div className="cart-fields"><label>עיר <input required maxLength={60} value={city} onChange={(event) => setCity(event.target.value)} /></label><label>רחוב <input required maxLength={100} value={street} onChange={(event) => setStreet(event.target.value)} /></label></div>}
-              <fieldset className="delivery-choices"><legend>אופן קבלה</legend>{(Object.keys(deliveryLabel) as Delivery[]).map((option) => <label key={option}><input type="radio" name="delivery" checked={delivery === option} onChange={() => setDelivery(option)} /> {deliveryLabel[option]}</label>)}</fieldset>
+              <fieldset className="delivery-choices"><legend>איסוף עצמי בלבד</legend>{(Object.keys(deliveryLabel) as Delivery[]).map((option) => <label key={option}><input type="radio" name="delivery" checked={delivery === option} onChange={() => setDelivery(option)} /> {deliveryLabel[option]}</label>)}</fieldset>
               <label>הערות (רשות) <textarea maxLength={500} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
               <div className="cart-actions"><button type="button" className="primary-link" onClick={sendRequest} disabled={sending}>{sending ? 'שולחים…' : 'שליחת בקשה בוואטסאפ'}</button></div>
               {sendFailed && <div className="capture-error" role="alert">
