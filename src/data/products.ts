@@ -45,7 +45,7 @@ export const products: Product[] = [
   { id: 'omer-bowl', name: 'קערת עומר', detail: 'קערה בקדרות', sizes: [{ label: 'קוטר 16', price: 78, printWidthCm: 5, printHeightCm: 12 }, { label: 'קוטר 20', price: 88, printWidthCm: 5, printHeightCm: 12 }], coverVariantId: 'omer-bowl-speckled-field-whisper', uses: 'מרק | סלטים | קורנפלקס | פיצוחים | מטבלים | גלידה | רטבים וממרחים | קינוחים | לשולחנות חג' },
   { id: 'ella-platter', name: 'מגש אלה', detail: 'מגש הגשה בעבודת יד · כ־33×14 ס״מ', sizes: [{ label: 'מגש', price: 165, printWidthCm: 23, printHeightCm: 6 }], uses: 'הגשת עוגות | פירות | גבינות | חציל בטחינה | נתחי בשר | נקניקים' },
   { id: 'mika-plate', name: 'מגש מיקה', detail: 'צלחת הגשה בעבודת יד · קוטר כ־30 ס״מ', sizes: [{ label: 'צלחת', price: 175, printWidthCm: 8, printHeightCm: 12 }], uses: 'הגשת עוגה | סופגניות | דונט ספינג׳ | פירות | גבינות' },
-  { id: 'gaddy-plate', name: 'צלחת גדי', detail: 'צלחת הגשה קדרות · קוטר כ-25 ס״מ', sizes: [{ label: 'קוטר כ-25 ס״מ', price: 145, printWidthCm: 18, printHeightCm: 10 }], uses: 'פירות | גבינות | חומס | נתחי בשר | נקניקים' },
+  { id: 'gaddy-plate', name: 'צלחת גדי', detail: 'צלחת הגשה קדרות · קוטר כ-25 ס״מ', sizes: [{ label: 'קוטר כ-25 ס״מ', price: 140, printWidthCm: 18, printHeightCm: 10 }], uses: 'פירות | גבינות | חומס | נתחי בשר | נקניקים' },
 ]
 
 export const finishedVariants: ProductVariant[] = [

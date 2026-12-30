@@ -15,5 +15,16 @@ Run the isolated migration smoke test with `npm install --no-save @electric-sql/
 
 Against the local stack (`supabase start`, `npm run reset:dev`, `npm run dev`): `npm run test:integration` (46 RPC checks; legacy checkout stays live with the flag off), `npm run test:visual` (stock storefront regression with mocked stock data), and `npm run test:studio-admin` (full e2e — stock capture from the real storefront, admin confirmation with the exact photograph, no-replace/no-reallocate, legacy production legs, and cancel-releases-back-to-shop; requires `psql` on PATH to toggle the stock flag in `stock_internal`).
 
+## Cutover runbook (approved December 30, 2026)
+Execute in order, verifying each stage before the next. The stock flag lives in `stock_internal`, which PostgREST does not expose; flip it with SQL against the production database.
+
+1. Apply migration `0011_catalog_prices.sql` to production and record it in `supabase_migrations.schema_migrations` (version `0011`, name `catalog_prices`). The live legacy storefront keeps working; requests captured in the transition window use the approved prices.
+2. Merge the stock storefront PR to `main`; Render deploys the stock-only frontend. Until the flag is enabled the public shop shows its "collection updating" state — no orders can be placed and no errors are shown.
+3. Enable the stock-only checkout:
+   `update stock_internal.stock_storefront_config set enabled = true where singleton;`
+4. Verify: `storefront_stock` (anon) returns exactly the published pieces, the live shop lists them with their photographs, and a full reservation round-trip works (capture, confirm, cancel releases the unit back to the shop).
+
+Rollback for the checkout switch: set `enabled = false` and redeploy the previous frontend build — the deployed stock-only frontend cannot submit legacy payloads, and the legacy capture RPC rejects stock payloads while the flag is off (fail closed in both directions).
+
 ## Future
 Future products and manufacturing decisions are out of scope for this rollout.
