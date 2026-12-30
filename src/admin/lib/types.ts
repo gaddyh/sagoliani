@@ -49,6 +49,7 @@ export const lifecycleLabel: Record<UnitLifecycle, string> = {
 }
 
 export interface OrderRow {
+  stock_only?: boolean
   id: string
   number: string
   source: string
@@ -103,6 +104,7 @@ export interface AllocationRow {
 }
 
 export interface UnitRow {
+  stock_photo_path?: string | null
   id: string
   product_id: string
   size_label: string

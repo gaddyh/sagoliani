@@ -260,13 +260,14 @@ export default function OrderDetailPage() {
                       </select>}
                   <span>{item.quantity} × {item.unit_price_ils} ₪</span>
                 </div>
-                {order.status !== 'request' && order.status !== 'awaiting_confirmation' && (
+                {(order.stock_only || (order.status !== 'request' && order.status !== 'awaiting_confirmation')) && (
                   itemAllocations.length ? (
                     <ul className="sa-units">
                       {itemAllocations.map((allocation) => {
                         const unit = allocation.ceramic_units
                         return (
                           <li key={allocation.id} className={`sa-unit ${allocation.released_at ? 'sa-unit-released' : ''} ${unit?.lifecycle === 'scrapped' ? 'sa-unit-scrapped' : ''}`}>
+                            {unit?.stock_photo_path && <img className="sa-unit-thumb" src={supabase.storage.from('stock-photos').getPublicUrl(unit.stock_photo_path).data.publicUrl} alt="הפריט המשוריין" />}
                             <span className="sa-unit-stage">{unit ? stageName(catalog, unit.stage_id) : '—'}</span>
                             {unit && <span className={`sa-chip sa-chip-quality-${unit.quality}`}>{qualityLabel[unit.quality]}</span>}
                             {unit && unit.lifecycle !== 'active' && <span className="sa-chip">{lifecycleLabel[unit.lifecycle]}</span>}
@@ -301,7 +302,7 @@ export default function OrderDetailPage() {
                                   {unit && unit.lifecycle === 'active' && (
                                     <button type="button" className="sa-mini sa-mini-danger" disabled={busy} onClick={() => run(() => supabase.rpc('reject_unit', { p_unit_id: unit.id, p_notes: 'נפסל מהזמנה' }), 'הפריט סומן כפסול.')}>פסילה</button>
                                   )}
-                                  {unit && unit.lifecycle === 'scrapped' && allocation.released_at === null && (
+                                  {!order.stock_only && unit && unit.lifecycle === 'scrapped' && allocation.released_at === null && (
                                     <button type="button" className="sa-mini" disabled={busy} onClick={() => run(() => supabase.rpc('replace_unit', { p_unit_id: unit.id }), 'הוקצתה יחידה חלופית.')}>הקצאת חלופה</button>
                                   )}
                                 </span>}

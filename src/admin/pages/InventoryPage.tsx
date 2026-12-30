@@ -65,6 +65,22 @@ export default function InventoryPage() {
     setBusy(false)
   }
 
+  async function publishUnit(unit: UnitRow, file: File, size: string) {
+    if (busy) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10000000) throw new Error('יש לבחור תמונת JPEG, PNG או WebP עד 10MB.')
+      const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type]
+      const path = `${unit.id}/${crypto.randomUUID()}.${extension}`
+      const uploaded = await supabase.storage.from('stock-photos').upload(path, file)
+      if (uploaded.error) throw uploaded.error
+      const result = await supabase.rpc('set_stock_listing', { p_unit_id: unit.id, p_photo_path: path, p_size_label: size })
+      if (result.error) throw result.error
+      setNotice('התמונה שויכה והפריט פורסם בחנות.'); await load()
+    } catch (err) { setError(err instanceof Error ? err.message : String((err as { message?: string }).message ?? err)) }
+    finally { setBusy(false) }
+  }
+
   function exportCsv() {
     const rows: unknown[][] = [[
       'מוצר', 'מידה', 'חומר', 'שלב', 'איכות', 'מצב', 'ציור מוחל', 'מוקצה להזמנה', 'תאריך יצירה', 'הערות',
@@ -221,7 +237,7 @@ export default function InventoryPage() {
                   />
                   <img
                     className="sa-unit-thumb"
-                    src={product ? productThumb(catalog!, unit.product_id) : ''}
+                    src={unit.stock_photo_path ? supabase.storage.from('stock-photos').getPublicUrl(unit.stock_photo_path).data.publicUrl : product ? productThumb(catalog!, unit.product_id) : ''}
                     alt=""
                     loading="lazy"
                   />
@@ -248,6 +264,10 @@ export default function InventoryPage() {
                       {unit.stage_id > 1 && unit.stage_id < 8 && (
                         <button type="button" className="sa-mini" disabled={busy} onClick={() => run(() => supabase.rpc('advance_units_stage', { p_unit_ids: [unit.id], p_result: 'rework' }), 'הוחזר שלב אחורה לתיקון.')}>החזרה לתיקון</button>
                       )}
+                      {unit.stage_id === 8 && unit.quality === 'passed' && !allocation && catalog && (
+                        <StockPublish unit={unit} sizes={catalog.sizes.filter(size => size.product_id === unit.product_id).map(size => size.label)} busy={busy} onPublish={publishUnit} />
+                      )}
+                      {unit.stock_photo_path && <button className="sa-mini" disabled={busy} onClick={() => run(() => supabase.rpc('set_stock_listing', {p_unit_id:unit.id,p_photo_path:null}), 'הפריט הוסר מהחנות.')}>הסרה מהחנות</button>}
                       <button type="button" className="sa-mini sa-mini-danger" disabled={busy} onClick={() => run(() => supabase.rpc('reject_unit', { p_unit_id: unit.id, p_notes: null }), 'היחידה סומנה כפסולה.')}>פסילה</button>
                       <button type="button" className="sa-mini" disabled={busy} onClick={() => {
                         const next = window.prompt('הערות על היחידה:', unit.notes ?? '') ?? unit.notes
@@ -263,6 +283,16 @@ export default function InventoryPage() {
       </div>
     </section>
   )
+}
+
+function StockPublish({unit,sizes,busy,onPublish}: {unit:UnitRow; sizes:string[]; busy:boolean; onPublish:(unit:UnitRow,file:File,size:string)=>Promise<void>}) {
+  const [size,setSize] = useState(unit.size_label)
+  const [file,setFile] = useState<File|null>(null)
+  return <details><summary>{unit.stock_photo_path ? 'עדכון צילום בחנות' : 'פרסום פריט בחנות'}</summary>
+    <label>מידה שנמדדה בפועל <select value={size} onChange={e=>setSize(e.target.value)}>{sizes.map(s=><option key={s}>{s}</option>)}</select></label>
+    <label>צילום אמיתי של הפריט <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]??null)} /></label>
+    <button type="button" className="sa-mini" disabled={busy||!file} onClick={()=>{if(file) void onPublish(unit,file,size)}}>אישור ופרסום</button>
+  </details>
 }
 
 function productThumb(catalog: Catalog, productId: string): string {
