@@ -14,7 +14,7 @@ export function structuredData(siteUrl: string): object {
     name: 'ART IN CLAY',
     description: 'כשמכחול פוגש את החומר — קדרות, קרמיקה בעבודת יד וציורי מים מקוריים של עירית סגול ואפרת ליאני.',
     url: siteUrl,
-    image: `${siteUrl}assets/hero-stock-a.webp`,
+    image: `${siteUrl}assets/hero.webp`,
     telephone: artists.map((artist) => `+${artist.whatsapp}`),
     founder: artists.map((artist) => ({ '@type': 'Person', name: artist.name })),
   }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Ornament from './components/Ornament'
+import StockPhotoGallery from './components/StockPhotoGallery'
 import { artists } from './data/products'
 import { galleryArtworks } from './data/gallery'
 import { fetchStock, groupStock, stockPhoto, type StockGroup, type StockUnit } from './data/stock'
@@ -115,10 +116,7 @@ function App() {
             <p className="hero-copy">קולקציה ייחודית המחברת בין  קדרות ועבודות יד בקרמיקה לציורי מים מקוריים. בחרו את הפריט המדויק מתוך צילומי המלאי המוגמר.</p>
           </div>
           <div className="hero-visual">
-            <div className="hero-image"><div className="hero-pair">
-              <img src="/assets/hero-stock-a.webp" alt="צלחת הגשה ״אבני נחל״ מזוגגת בעבודת יד — מהמלאי הזמין" />
-              <img src="/assets/hero-stock-b.webp" alt="קערת שי בקדרות מזוגגת בעבודת יד — מהמלאי הזמין" />
-            </div></div>
+            <div className="hero-image"><img src="/assets/hero.webp" alt="כלי קדרות, קרמיקה בעבודת יד עם ציורי פרחים בצבעי מים" /></div>
             <div className="hero-actions"><a className="primary-link" href="#collection">לקולקציית הכלים</a><a className="secondary-link" href="#gallery">לגלריית הציורים</a></div>
           </div>
           <img className="hero-sprig" src="/assets/brochure/sprig.webp" alt="" aria-hidden="true" />
@@ -153,7 +151,7 @@ function App() {
             </select>
           </label>}
           <div className="collection-grid">{pieces.map(unit => <article className="product-card" key={unit.id}>
-            <span className="product-photo"><img src={stockPhoto(unit.photo_path)} alt={`${selected.name} עם הציור ${unit.artwork_name}`} /></span>
+            <StockPhotoGallery unit={unit} />
             <div className="product-label"><strong>{unit.artwork_name}</strong><span>{selected.sizes.length > 1 ? `${unit.size_label} · ` : ''}{materialName[unit.material]} · {unit.price_ils} ₪</span>
               <button className="primary-link" disabled={cart.some(item => item.id === unit.id) || sending} onClick={() => add(unit)}>{cart.some(item => item.id === unit.id) ? 'בעגלה' : 'הוספה לעגלה'}</button>
             </div>
@@ -186,7 +184,7 @@ function App() {
           <h2 id="cart-title" className="section-title">העגלה שלכם</h2><Ornament />
           {success && <p role="status">{success}</p>}
           {cart.length ? <>
-            <ul className="cart-items">{cart.map(unit => <li key={unit.id}><img src={stockPhoto(unit.photo_path)} alt="" /><div><strong>{unit.product_name}</strong><span>{unit.size_label} · {materialName[unit.material]} · {unit.artwork_name}</span></div><strong>{unit.price_ils} ₪</strong><button className="remove-item" disabled={sending} onClick={() => setCart(items => items.filter(item => item.id !== unit.id))}>הסרה</button></li>)}</ul>
+            <ul className="cart-items">{cart.map(unit => <li key={unit.id}><StockPhotoGallery unit={unit} compact /><div><strong>{unit.product_name}</strong><span>{unit.size_label} · {materialName[unit.material]} · {unit.artwork_name}</span></div><strong>{unit.price_ils} ₪</strong><button className="remove-item" disabled={sending} onClick={() => setCart(items => items.filter(item => item.id !== unit.id))}>הסרה</button></li>)}</ul>
             <p className="cart-total">סכום מוצרים: <strong>{total} ₪</strong></p>
             <p className="cart-caution">איסוף עצמי בלבד. הפריטים משוריינים בעת שליחת הבקשה, והתשלום לאחר אישור הסטודיו.</p>
             <form ref={orderForm} className="cart-form" onSubmit={event => { event.preventDefault(); void sendRequest() }}>
