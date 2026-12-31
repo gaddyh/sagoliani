@@ -9,6 +9,7 @@ export interface StockUnit {
   artwork_name: string
   price_ils: number
   photo_path: string
+  photo_paths?: string[]
 }
 export interface StockGroup {
   id: string
@@ -30,7 +31,20 @@ export async function fetchStock(): Promise<StockUnit[]> {
     headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: 'no-store',
   })
   if (!res.ok) throw new Error('לא הצלחנו לעדכן את המלאי. נסו שוב.')
-  return (await res.json()).map((unit: StockUnit) => ({ ...unit, price_ils: Number(unit.price_ils) }))
+  const units: StockUnit[] = await res.json()
+  // Gallery discovery is optional; a temporary photo API outage must not block checkout.
+  const extras = new Map<string, string[]>()
+  try {
+    const photos = await fetch(`${url}/rest/v1/storefront_stock_photos?select=unit_id,photo_path&order=photo_path`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: 'no-store',
+    })
+    if (photos.ok) {
+      const rows: {unit_id: string; photo_path: string}[] = await photos.json()
+      for (const row of rows) extras.set(row.unit_id, [...(extras.get(row.unit_id) ?? []), row.photo_path])
+    }
+  } catch { /* keep the primary photo usable */ }
+  return units.map(unit => ({ ...unit, price_ils: Number(unit.price_ils),
+    photo_paths: [...new Set(extras.get(unit.id)?.length ? extras.get(unit.id)! : [unit.photo_path])] }))
 }
 // One card per bowl model, with the size chosen inside the product page; the
 // two river-stones plate sizes are distinct products, exactly as listed.
